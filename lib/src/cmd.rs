@@ -217,10 +217,10 @@ pub struct Button {
 mod tests {
   use super::*;
 
-  // A Rich Presence client (ytm-rs, for example) picks which field the member
-  // list shows with `status_display_type`, and makes lines and pictures
-  // clickable with the `*_url` fields. Forwarding drops them unless they are
-  // part of this struct, since unknown fields are ignored when parsing.
+  // A Rich Presence client picks which field the member list shows with
+  // `status_display_type`, and makes lines and pictures clickable with the
+  // `*_url` fields. Activities are parsed into these structs and serialized
+  // again, so any field not declared here is dropped.
   #[test]
   fn activity_keeps_the_fields_it_does_not_interpret() {
     let payload = r#"{
@@ -230,17 +230,17 @@ mod tests {
         "pid": 1234,
         "activity": {
           "type": 2,
-          "name": "YouTube Music",
-          "details": "Dead To Me",
-          "details_url": "https://music.youtube.com/watch?v=v1",
-          "state": "Kali Uchis",
-          "state_url": "https://music.youtube.com/channel/UC1",
+          "name": "Some App",
+          "details": "Track",
+          "details_url": "https://example.com/track",
+          "state": "Artist",
+          "state_url": "https://example.com/artist",
           "status_display_type": 2,
           "assets": {
-            "large_image": "https://img/1",
-            "large_url": "https://music.youtube.com/watch?v=v1",
-            "small_image": "https://img/a",
-            "small_url": "https://music.youtube.com/channel/UC1"
+            "large_image": "https://example.com/art.png",
+            "large_url": "https://example.com/track",
+            "small_image": "https://example.com/badge.png",
+            "small_url": "https://example.com/artist"
           }
         }
       }
@@ -252,21 +252,12 @@ mod tests {
     let activity = &out["args"]["activity"];
 
     assert_eq!(activity["status_display_type"], 2);
-    assert_eq!(
-      activity["details_url"],
-      "https://music.youtube.com/watch?v=v1"
-    );
-    assert_eq!(
-      activity["state_url"],
-      "https://music.youtube.com/channel/UC1"
-    );
-    assert_eq!(
-      activity["assets"]["large_url"],
-      "https://music.youtube.com/watch?v=v1"
-    );
+    assert_eq!(activity["details_url"], "https://example.com/track");
+    assert_eq!(activity["state_url"], "https://example.com/artist");
+    assert_eq!(activity["assets"]["large_url"], "https://example.com/track");
     assert_eq!(
       activity["assets"]["small_url"],
-      "https://music.youtube.com/channel/UC1"
+      "https://example.com/artist"
     );
   }
 
