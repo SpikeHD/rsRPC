@@ -130,8 +130,10 @@ pub struct Party {
 pub struct Assets {
   pub large_image: Option<String>,
   pub large_text: Option<String>,
+  pub large_url: Option<String>,
   pub small_image: Option<String>,
   pub small_text: Option<String>,
+  pub small_url: Option<String>,
 }
 
 #[skip_serializing_none]
@@ -176,8 +178,12 @@ pub struct Activity {
   pub timestamps: Option<Timestamps>,
   pub application_id: Option<String>,
   pub details: Option<String>,
+  pub details_url: Option<String>,
   pub state: Option<String>,
+  pub state_url: Option<String>,
   pub sync_id: Option<String>,
+  // https://docs.discord.food/resources/presence#status-display-type
+  pub status_display_type: Option<u32>,
   pub instance: Option<bool>,
   pub flags: Option<u32>,
   pub emoji: Option<Emoji>,
@@ -205,4 +211,76 @@ pub struct Timestamps {
 pub struct Button {
   pub label: String,
   pub url: String,
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  // A Rich Presence client (ytm-rs, for example) picks which field the member
+  // list shows with `status_display_type`, and makes lines and pictures
+  // clickable with the `*_url` fields. Forwarding drops them unless they are
+  // part of this struct, since unknown fields are ignored when parsing.
+  #[test]
+  fn activity_keeps_the_fields_it_does_not_interpret() {
+    let payload = r#"{
+      "cmd": "SET_ACTIVITY",
+      "nonce": "1",
+      "args": {
+        "pid": 1234,
+        "activity": {
+          "type": 2,
+          "name": "YouTube Music",
+          "details": "Dead To Me",
+          "details_url": "https://music.youtube.com/watch?v=v1",
+          "state": "Kali Uchis",
+          "state_url": "https://music.youtube.com/channel/UC1",
+          "status_display_type": 2,
+          "assets": {
+            "large_image": "https://img/1",
+            "large_url": "https://music.youtube.com/watch?v=v1",
+            "small_image": "https://img/a",
+            "small_url": "https://music.youtube.com/channel/UC1"
+          }
+        }
+      }
+    }"#;
+
+    let mut cmd: ActivityCmd = serde_json::from_str(payload).unwrap();
+    cmd.fix();
+    let out = serde_json::to_value(&cmd).unwrap();
+    let activity = &out["args"]["activity"];
+
+    assert_eq!(activity["status_display_type"], 2);
+    assert_eq!(
+      activity["details_url"],
+      "https://music.youtube.com/watch?v=v1"
+    );
+    assert_eq!(
+      activity["state_url"],
+      "https://music.youtube.com/channel/UC1"
+    );
+    assert_eq!(
+      activity["assets"]["large_url"],
+      "https://music.youtube.com/watch?v=v1"
+    );
+    assert_eq!(
+      activity["assets"]["small_url"],
+      "https://music.youtube.com/channel/UC1"
+    );
+  }
+
+  #[test]
+  fn unset_fields_are_left_out_of_the_payload() {
+    let cmd: ActivityCmd = serde_json::from_str(
+      r#"{"cmd":"SET_ACTIVITY","nonce":"1","args":{"activity":{"type":2,"details":"x"}}}"#,
+    )
+    .unwrap();
+    let out = serde_json::to_value(&cmd).unwrap();
+    let activity = &out["args"]["activity"];
+
+    assert!(activity.get("status_display_type").is_none());
+    assert!(activity.get("details_url").is_none());
+    assert!(activity.get("state_url").is_none());
+  }
 }
