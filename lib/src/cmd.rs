@@ -130,8 +130,10 @@ pub struct Party {
 pub struct Assets {
   pub large_image: Option<String>,
   pub large_text: Option<String>,
+  pub large_url: Option<String>,
   pub small_image: Option<String>,
   pub small_text: Option<String>,
+  pub small_url: Option<String>,
 }
 
 #[skip_serializing_none]
@@ -176,8 +178,12 @@ pub struct Activity {
   pub timestamps: Option<Timestamps>,
   pub application_id: Option<String>,
   pub details: Option<String>,
+  pub details_url: Option<String>,
   pub state: Option<String>,
+  pub state_url: Option<String>,
   pub sync_id: Option<String>,
+  // https://docs.discord.food/resources/presence#status-display-type
+  pub status_display_type: Option<u32>,
   pub instance: Option<bool>,
   pub flags: Option<u32>,
   pub emoji: Option<Emoji>,
