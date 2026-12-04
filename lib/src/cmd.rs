@@ -217,10 +217,6 @@ pub struct Button {
 mod tests {
   use super::*;
 
-  // A Rich Presence client picks which field the member list shows with
-  // `status_display_type`, and makes lines and pictures clickable with the
-  // `*_url` fields. Activities are parsed into these structs and serialized
-  // again, so any field not declared here is dropped.
   #[test]
   fn activity_keeps_the_fields_it_does_not_interpret() {
     let payload = r#"{
